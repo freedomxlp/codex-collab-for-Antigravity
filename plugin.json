@@ -1,0 +1,17 @@
+{
+  "name": "codex-collab",
+  "displayName": "Codex Collab",
+  "version": "1.4.0",
+  "description": "Collaborate with local OpenAI Codex CLI: Antigravity handles requirements & frontend while Codex handles backend & code review, plus structured multi-model brainstorming/debate, dynamic activity-heartbeat background jobs, lossless mid-task checkpoints, and pause-awaiting-user failover.",
+  "author": {
+    "name": "freedomxlp",
+    "url": "https://github.com/freedomxlp"
+  },
+  "homepage": "https://github.com/freedomxlp/codex-collab-for-Antigravity",
+  "repository": "https://github.com/freedomxlp/codex-collab-for-Antigravity",
+  "suggestedPrompts": [
+    "针对当前项目和 Codex 做一次背靠背多视角头脑风暴，交叉辩论并输出优化决策表",
+    "先由 Antigravity 整理需求与接口契约，再让 Codex 实现后端并做只读代码审查",
+    "检查当前项目的 Codex 额度与断点交接状态，如果额度已恢复就继续完成上次暂停的后端任务"
+  ]
+}

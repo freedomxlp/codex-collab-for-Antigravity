@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "codex-collab": {
+      "command": "node",
+      "args": [
+        "server/codex-mcp-server.mjs"
+      ],
+      "env": {}
+    }
+  }
+}

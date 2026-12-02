@@ -1,0 +1,16 @@
+# Runtime local state (contains local project paths, session IDs, job logs, handoffs)
+.state/
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+*.log
+
+# Environment secrets
+.env
+.env.*
+
+# Dependencies (none required; keep clean if someone runs npm locally)
+node_modules/
