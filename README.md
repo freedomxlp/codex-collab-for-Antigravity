@@ -1,37 +1,39 @@
 # Codex Collab for Antigravity
 
-将本机已安装并登录的 **OpenAI Codex CLI** 封装为零依赖本地 **MCP Server**，并打包为完整的 **Antigravity Plugin**（含常驻协作规则 + 两个专项 Skill），实现 **Antigravity (Gemini) × Codex** 跨模型协同开发与多视角头脑风暴。
+**English** | [简体中文](./README.zh-CN.md)
 
-> 仓库地址：[freedomxlp/codex-collab-for-Antigravity](https://github.com/freedomxlp/codex-collab-for-Antigravity)
+A zero-dependency local **MCP (Model Context Protocol) Server** and full **Antigravity Plugin** (with always-on workflow rules + two dedicated Skills) that connects your locally installed **OpenAI Codex CLI** to **Antigravity (Gemini)** for structured cross-model engineering collaboration and multi-perspective brainstorming.
 
----
-
-## 核心特性
-
-- **清晰角色分工**：Antigravity 负责**需求分析、API/数据契约落盘与前端设计实现**；Codex 负责**后端开发与独立只读 Code Review**。
-- **项目级上下文强隔离**：所有会话槽位（`<project_root>::<slot>`）、交接状态与工作区沙盒均按项目绝对路径隔离，多项目并行不串台。
-- **动态活跃心跳 + 后台异步任务（零总时长硬截断）**：单次 MCP 调用安全等待 `wait_seconds`（默认 120s，上限 150s），长任务自动转后台；只要 Codex 持续输出事件/命令/文件活动就不会被误杀，由动态空闲看门狗（`idle_timeout_seconds` 默认 300s）兜底。
-- **中途断点零丢失 + 额度耗尽双路径容灾**：
-  - 实时采集 `edited_files`、`commands_run`、`interim_messages` 及排除原有脏文件后的 `workspace_delta`；
-  - 遇到 `quota_exhausted` 时暂停并自动解析额度恢复时间，提供 **Option A（暂停并定时自动探活续跑原会话）** 与 **Option B（Antigravity 基于断点无缝接管，后续额度恢复时自动注入接管变更与 `git diff` 交还 Codex）**。
-- **双模型背靠背头脑风暴（`codex-brainstorm`）**：全程 `read-only`、使用独立槽位 `brainstorm-<topic>`，通过「背靠背并行独立提案 → 反迎合交叉辩论 → 共识/分歧决策表」挖掘单模型盲区。
-- **零外部依赖**：纯 Node.js 标准库实现，无需 `npm install`，直接复用本机官方 `codex exec` 二进制与登录态（无反代、无凭证提取）。
+> Repository: [freedomxlp/codex-collab-for-Antigravity](https://github.com/freedomxlp/codex-collab-for-Antigravity)
 
 ---
 
-## 环境要求
+## Key Features
 
-1. **Antigravity**（桌面端或 CLI）
+- **Clear Division of Labor**: Antigravity owns **product requirements, API/data contract specs, and frontend architecture/UI**; Codex owns **backend implementation and independent read-only code review**.
+- **Strict Per-Project Context Isolation**: All session slots (`<project_root>::<slot>`), handoff states, and workspace sandboxes are scoped by absolute project directory—multiple projects never cross-contaminate.
+- **Dynamic Activity-Heartbeat Background Jobs (Zero Wall-Clock Cutoff)**: Each MCP call waits safely up to `wait_seconds` (default `120`s, max `150`s) and automatically promotes long runs to background jobs. Active Codex tasks are never killed by a fixed total timeout—protection is governed by a dynamic idle watchdog (`idle_timeout_seconds`, default `300`s).
+- **Lossless Mid-Task Checkpoints & Dual-Path Quota Failover**:
+  - Continuously captures `edited_files`, `commands_run`, `interim_messages`, and an isolated `workspace_delta` (excluding pre-existing dirty files in your repo).
+  - On `quota_exhausted`, pauses cleanly (`owner: "paused_awaiting_user"`), parses any reset window from the error message, and lets you choose between **Option A (Wait & Auto-Probe Resume on the original `session_id`)** and **Option B (Antigravity Takeover from checkpoint, with automatic takeover summary + `git diff` sync when Codex recovers)**.
+- **Multi-Model Blind Brainstorming (`codex-brainstorm`)**: Strictly `read-only` on an isolated `brainstorm-<topic>` slot—runs blind parallel independent proposals, anti-sycophancy cross-critique debate, and synthesizes a consensus/divergence decision matrix.
+- **Zero External Dependencies**: Pure Node.js standard library (`npm install` not required). Directly invokes your local official `codex exec` binary—no reverse proxy, no credential extraction.
+
+---
+
+## Prerequisites
+
+1. **Antigravity** (Desktop App or CLI)
 2. **Node.js ≥ 18**
-3. **OpenAI Codex CLI**（任选一种）：
-   - 独立安装的 `codex` CLI（`codex login` 登录订阅，或配置 `CODEX_API_KEY`）；
-   - macOS 版 `ChatGPT.app` / `Codex.app` 内置的 `codex` CLI（插件会自动探测路径）。
+3. **OpenAI Codex CLI** (either option works):
+   - Standalone `codex` CLI authenticated via `codex login` (or `CODEX_API_KEY`);
+   - macOS `ChatGPT.app` / `Codex.app` bundled `codex` CLI (auto-detected automatically).
 
 ---
 
-## 快速安装
+## Quick Start
 
-### 方式一：一键脚本安装（推荐，自动适配本机 `node` 与 `codex` 路径）
+### Option 1: One-Line Installer Script (Recommended — auto-detects `node` & `codex` paths)
 
 ```bash
 git clone https://github.com/freedomxlp/codex-collab-for-Antigravity.git
@@ -39,83 +41,91 @@ cd codex-collab-for-Antigravity
 ./install.sh
 ```
 
-如需单独为 Antigravity MCP 指定默认模型与推理强度（不影响你 Codex 客户端自己的默认配置）：
+Optionally pin a default model and reasoning effort solely for the Antigravity MCP (without changing your Codex desktop/CLI config):
 
 ```bash
 ./install.sh --model gpt-6.2-sol --effort high
 ```
 
-### 方式二：直接克隆到 Antigravity 插件目录
+### Option 2: Clone Directly into Antigravity Plugins Directory
 
-如果你的系统 `node` 与 `codex` 已在 GUI 环境变量 `PATH` 中，也可以直接克隆：
+If `node` and `codex` are already available in your GUI `PATH`, you can clone directly:
 
 ```bash
 git clone https://github.com/freedomxlp/codex-collab-for-Antigravity.git \
   ~/.gemini/config/plugins/codex-collab
 ```
 
-安装完成后，**重启 Antigravity**（或在 Plugins Manager 中重新加载 **Codex Collab**）即可生效。
+After installation, **restart Antigravity** (or reload **Codex Collab** in Plugins Manager) to activate all 8 MCP tools, always-on rules, and skills.
 
 ---
 
-## 目录结构
+## Directory Structure
 
 ```text
 codex-collab-for-Antigravity/
-├── plugin.json                        # Antigravity 插件清单 (v1.4.0)
-├── mcp_config.json                    # 通用 MCP stdio 服务配置模板
-├── install.sh                         # 跨环境一键安装/升级脚本（保留已有 .state/）
+├── plugin.json                        # Antigravity plugin manifest (v1.4.0)
+├── mcp_config.json                    # Portable MCP stdio server config template
+├── install.sh                         # Cross-environment install/upgrade script (preserves .state/)
+├── README.md                          # English documentation
+├── README.zh-CN.md                    # Simplified Chinese documentation
 ├── rules/
-│   └── AGENTS.md                      # 常驻协作与额度容灾规则（插件启用时自动生效）
+│   └── AGENTS.md                      # Always-on collaboration & quota-failover rules
 ├── skills/
-│   ├── codex-collab/SKILL.md          # 分工、异步并行、暂停续跑与接管交还 SOP
-│   └── codex-brainstorm/SKILL.md      # 背靠背多模型头脑风暴与反迎合辩论 SOP
+│   ├── codex-collab/SKILL.md          # Division of labor, async jobs & failover SOP
+│   └── codex-brainstorm/SKILL.md      # Blind multi-model brainstorming & debate SOP
 └── server/
-    ├── codex-mcp-server.mjs           # 零依赖 Node.js MCP Server
-    └── codex-mcp-server.test.mjs      # 11 项全流程集成测试
+    ├── codex-mcp-server.mjs           # Zero-dependency Node.js MCP Server
+    └── codex-mcp-server.test.mjs      # 11-case end-to-end integration test suite
 ```
 
 ---
 
-## 提供的 8 个 MCP 工具
+## MCP Tools (8 Total)
 
-| 工具 | 用途 | 关键特性 |
+| Tool | Purpose | Key Behavior |
 | :--- | :--- | :--- |
-| `codex_run` | 结构化派发任务（`goal`、`constraints`、`context_files`、`sandbox`、`worktree`、`wait_seconds`） | 默认 120s 自动转后台；动态心跳无总时长上限；失败附带断点 `partial_work` |
-| `codex_job` | 后台任务管理（`wait` / `status` / `list` / `cancel`） | 安全长轮询（≤150s）、实时存活与活动观测、优雅取消 |
-| `codex_review` | 只读代码审查（`uncommitted` / `base` / `commit` + 自定义 `focus`） | 每次全新独立只读会话，避免先入为主 |
-| `codex_resume` | 按 `session_id` 或项目内 `session_name` 继续多轮对话 | 保留同子任务上下文，支持自动转后台 |
-| `codex_fork` | 从已有会话分叉出新线程探索备选方案 | 不污染原会话上下文 |
-| `codex_handoff` | 查看/决策/记录交接状态（`get` / `choose_wait` / `confirm_takeover` / `record_takeover` / `complete_return`） | `get` 零额度消耗；持久化断点与接管进度 |
-| `codex_health` | 轻量 `--ephemeral` 只读探活，检测额度是否恢复并刷新 `git diff` | 同时支持暂停等待恢复与接管恢复 |
-| `codex_sessions` | 列出或重置项目级命名会话槽位 | 中断时亦保留 `session_id` 便于续跑 |
+| `codex_run` | Dispatch structured tasks (`goal`, `constraints`, `context_files`, `sandbox`, `worktree`, `wait_seconds`) | Auto-backgrounds after 120s; dynamic heartbeat with no fixed total cutoff; captures `partial_work` on interruption |
+| `codex_job` | Manage background jobs (`wait` / `status` / `list` / `cancel`) | Bounded long-poll (≤150s), live telemetry (`process_alive`, `current_activity`), graceful cancellation |
+| `codex_review` | Independent read-only code review (`uncommitted` / `base` / `commit` + custom `focus`) | Fresh isolated read-only thread every time to avoid confirmation bias |
+| `codex_resume` | Follow up in an existing `session_id` or project-scoped `session_name` | Preserves sub-task memory; supports background promotion |
+| `codex_fork` | Fork an existing session into a new thread to explore alternatives | Explores parallel approaches without mutating the primary thread |
+| `codex_handoff` | Inspect/decide/record ownership state (`get` / `choose_wait` / `confirm_takeover` / `record_takeover` / `complete_return`) | Zero Codex token cost on `get`; persists checkpoints and takeover logs |
+| `codex_health` | Lightweight `--ephemeral` read-only probe for quota recovery & live `git diff` | Supports recovery from both `paused_awaiting_user` and `antigravity_takeover` |
+| `codex_sessions` | List or reset project-scoped named session slots | Preserves interrupted `session_id` for seamless resumption |
 
 ---
 
-## 可选环境变量配置
+## Optional Environment Variables
 
-在已安装的 `~/.gemini/config/plugins/codex-collab/mcp_config.json` 的 `env` 字段中可按需配置：
+Configure under `env` in `~/.gemini/config/plugins/codex-collab/mcp_config.json`:
 
-| 变量名 | 说明 |
+| Variable | Description |
 | :--- | :--- |
-| `CODEX_BIN` | 手动指定 `codex` 可执行文件绝对路径（留空则自动探测） |
-| `CODEX_DEFAULT_MODEL` | 仅针对 MCP 覆盖默认模型（留空则沿用 `~/.codex/config.toml`） |
-| `CODEX_DEFAULT_REASONING_EFFORT` | 覆盖默认推理强度（`low` / `medium` / `high` / `xhigh` / `max` / `ultra`） |
-| `CODEX_API_KEY` | 若需走 OpenAI API 按量计费（高频自动化/团队场景推荐），在此配置 API Key |
+| `CODEX_BIN` | Explicit absolute path to the `codex` binary (auto-detected if omitted) |
+| `CODEX_DEFAULT_MODEL` | Override default Codex model for MCP calls only (inherits `~/.codex/config.toml` if omitted) |
+| `CODEX_DEFAULT_REASONING_EFFORT` | Override default reasoning effort (`low` / `medium` / `high` / `xhigh` / `max` / `ultra`) |
+| `CODEX_API_KEY` | Optional OpenAI API key for pay-as-you-go usage (recommended for high-frequency automation/team workflows) |
 
 ---
 
-## 本地测试
+## Local Tests
 
 ```bash
 node server/codex-mcp-server.test.mjs
 ```
 
-测试脚本全部使用隔离的 mock Codex 与临时目录，**不消耗任何真实 Codex 额度**，也不会触碰你现有的 `.state/` 数据。
+All 11 integration tests run against an isolated mock Codex CLI and temporary directory—**zero real Codex quota consumed** and zero impact on your `.state/` data.
 
 ---
 
-## 隐私与使用说明
+## Privacy & Usage Notice
 
-- 运行时产生的会话映射、交接记录和后台任务日志仅保存在本机插件目录的 `.state/` 下，已被 `.gitignore` 忽略，切勿手动提交到公开仓库。
-- 本插件仅调用本机官方 `codex` CLI 可执行文件，不采集、不反代、不上传任何登录凭证；个人订阅使用请遵守 OpenAI 服务条款，保持正常个人开发频率（高频自动化流水线建议配置 `CODEX_API_KEY`）。
+- Runtime session mappings, handoff checkpoints, and background job logs are stored strictly locally under `.state/`, which is excluded by `.gitignore`. Never commit `.state/` to a public repository.
+- This plugin directly spawns your local official `codex` CLI binary without proxying, scraping, or extracting credentials. When using a personal subscription, adhere to OpenAI's Terms of Use and normal personal development cadence (configure `CODEX_API_KEY` for heavy automated pipelines).
+
+---
+
+## License
+
+[MIT](./LICENSE)

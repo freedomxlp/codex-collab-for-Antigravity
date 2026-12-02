@@ -74,6 +74,7 @@ mkdir -p "${TARGET_DIR}/server" "${TARGET_DIR}/rules" "${TARGET_DIR}/skills/code
 
 cp "${SCRIPT_DIR}/plugin.json" "${TARGET_DIR}/plugin.json"
 cp "${SCRIPT_DIR}/README.md" "${TARGET_DIR}/README.md"
+[[ -f "${SCRIPT_DIR}/README.zh-CN.md" ]] && cp "${SCRIPT_DIR}/README.zh-CN.md" "${TARGET_DIR}/README.zh-CN.md"
 cp "${SCRIPT_DIR}/server/codex-mcp-server.mjs" "${TARGET_DIR}/server/codex-mcp-server.mjs"
 cp "${SCRIPT_DIR}/server/codex-mcp-server.test.mjs" "${TARGET_DIR}/server/codex-mcp-server.test.mjs"
 cp "${SCRIPT_DIR}/rules/AGENTS.md" "${TARGET_DIR}/rules/AGENTS.md"
